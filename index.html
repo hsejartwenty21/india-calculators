@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free GST, EMI and Landed Cost Calculators (India)</title>
+<meta name="description" content="Free online GST calculator, loan EMI calculator and landed cost calculator for Indian buyers and small businesses. No signup.">
+<style>
+  :root { --ink:#1b1f24; --muted:#5b6470; --line:#dfe3e8; --brand:#1f3864; --bg:#f6f7f9; --card:#fff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+  header { background:var(--brand); color:#fff; padding:28px 16px; text-align:center; }
+  header h1 { margin:0 0 6px; font-size:1.5rem; }
+  header p { margin:0; opacity:.85; }
+  main { max-width:720px; margin:0 auto; padding:16px; }
+  .tabs { display:flex; gap:8px; margin:8px 0 16px; flex-wrap:wrap; }
+  .tabs button { flex:1; min-width:120px; padding:12px; border:1px solid var(--line); background:var(--card); border-radius:10px; font-size:1rem; cursor:pointer; color:var(--ink); }
+  .tabs button[aria-selected="true"] { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  label { display:block; font-weight:600; margin:12px 0 4px; font-size:.92rem; }
+  input, select { width:100%; padding:11px; border:1px solid var(--line); border-radius:8px; font-size:1rem; background:#fff; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .out { margin-top:16px; border-top:1px solid var(--line); padding-top:12px; }
+  .out div { display:flex; justify-content:space-between; padding:6px 0; }
+  .out .big { font-size:1.25rem; font-weight:700; color:var(--brand); }
+  .muted { color:var(--muted); font-size:.85rem; }
+  section[hidden] { display:none; }
+  footer { text-align:center; padding:24px 16px; color:var(--muted); font-size:.85rem; }
+  .err { color:#b00020; margin-top:12px; }
+  @media (max-width:480px) { .row { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Free GST, EMI and Landed Cost Calculators</h1>
+  <p>Built for Indian buyers and small businesses. No signup, nothing is stored.</p>
+</header>
+<main>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="gst">GST</button>
+    <button role="tab" aria-selected="false" data-tab="emi">Loan EMI</button>
+    <button role="tab" aria-selected="false" data-tab="landed">Landed Cost</button>
+  </div>
+
+  <section id="gst" class="card">
+    <h2>GST Calculator</h2>
+    <label for="g-amount">Amount (INR)</label><input id="g-amount" type="number" min="0" step="any" value="1000">
+    <div class="row">
+      <div><label for="g-rate">GST rate</label>
+        <select id="g-rate"><option>0</option><option>0.25</option><option>3</option><option>5</option><option>12</option><option selected>18</option><option>28</option></select></div>
+      <div><label for="g-mode">Amount is</label>
+        <select id="g-mode"><option value="exclusive">Excluding GST</option><option value="inclusive">Including GST</option></select></div>
+    </div>
+    <div class="out" id="g-out" aria-live="polite"></div>
+    <p class="muted">Rates change. Confirm the rate for your product with the current GST notification or your CA.</p>
+  </section>
+
+  <section id="emi" class="card" hidden>
+    <h2>Loan EMI Calculator</h2>
+    <label for="e-p">Loan amount (INR)</label><input id="e-p" type="number" min="0" step="any" value="1000000">
+    <div class="row">
+      <div><label for="e-r">Interest rate (% per year)</label><input id="e-r" type="number" min="0" step="any" value="9"></div>
+      <div><label for="e-y">Tenure (years)</label><input id="e-y" type="number" min="0" step="any" value="10"></div>
+    </div>
+    <div class="out" id="e-out" aria-live="polite"></div>
+    <p class="muted">Standard reducing-balance method. Bank processing fees are not included.</p>
+  </section>
+
+  <section id="landed" class="card" hidden>
+    <h2>Landed Cost Calculator</h2>
+    <div class="row">
+      <div><label for="l-q">Quantity</label><input id="l-q" type="number" min="0" step="any" value="24"></div>
+      <div><label for="l-p">Unit price (INR)</label><input id="l-p" type="number" min="0" step="any" value="1850"></div>
+    </div>
+    <div class="row">
+      <div><label for="l-f">Total freight (INR)</label><input id="l-f" type="number" min="0" step="any" value="960"></div>
+      <div><label for="l-o">Other charges (INR)</label><input id="l-o" type="number" min="0" step="any" value="0"></div>
+    </div>
+    <label for="l-g">GST %</label><input id="l-g" type="number" min="0" step="any" value="18">
+    <div class="out" id="l-out" aria-live="polite"></div>
+    <p class="muted">Compare suppliers on landed cost per unit, not just quoted price.</p>
+  </section>
+</main>
+<footer>Calculations are estimates for guidance only. &copy; <span id="yr"></span></footer>
+
+<script>
+// Pure calculation functions (shared by the page and the test)
+function gstCalc(amount, rate, mode) {
+  amount = +amount; rate = +rate;
+  if (!(amount >= 0) || !(rate >= 0)) return null;
+  let base, gst, total;
+  if (mode === "exclusive") { base = amount; gst = amount * rate / 100; total = base + gst; }
+  else { total = amount; base = amount / (1 + rate / 100); gst = total - base; }
+  return { base, gst, cgst: gst / 2, sgst: gst / 2, total };
+}
+function emiCalc(principal, annualRate, years) {
+  principal = +principal; annualRate = +annualRate; years = +years;
+  if (!(principal > 0) || !(annualRate >= 0) || !(years > 0)) return null;
+  const n = Math.round(years * 12), r = annualRate / 12 / 100;
+  const emi = r === 0 ? principal / n : principal * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+  return { emi, total: emi * n, interest: emi * n - principal, months: n };
+}
+function landedCalc(qty, price, freight, other, gstRate) {
+  qty = +qty; price = +price; freight = +freight || 0; other = +other || 0; gstRate = +gstRate || 0;
+  if (!(qty > 0) || !(price >= 0)) return null;
+  const goods = qty * price, pre = goods + freight + other, gst = pre * gstRate / 100, total = pre + gst;
+  return { goods, gst, total, perUnit: total / qty };
+}
+
+const inr = n => new Intl.NumberFormat("en-IN", { style:"currency", currency:"INR", maximumFractionDigits:2 }).format(n);
+const $ = id => document.getElementById(id);
+const line = (k, v, big) => `<div${big ? ' class="big"' : ""}><span>${k}</span><span>${v}</span></div>`;
+function render(outId, html) { $(outId).innerHTML = html || '<p class="err">Please enter valid numbers.</p>'; }
+
+function runGst() {
+  const r = gstCalc($("g-amount").value, $("g-rate").value, $("g-mode").value);
+  render("g-out", r && line("Base amount", inr(r.base)) + line("CGST", inr(r.cgst)) + line("SGST (for inter-state sales, the full GST is IGST)", inr(r.sgst)) +
+    line("Total GST", inr(r.gst)) + line("Total amount", inr(r.total), true));
+}
+function runEmi() {
+  const r = emiCalc($("e-p").value, $("e-r").value, $("e-y").value);
+  render("e-out", r && line("Monthly EMI", inr(r.emi), true) + line("Total interest", inr(r.interest)) +
+    line("Total payment", inr(r.total)) + line("Number of EMIs", r.months));
+}
+function runLanded() {
+  const r = landedCalc($("l-q").value, $("l-p").value, $("l-f").value, $("l-o").value, $("l-g").value);
+  render("l-out", r && line("Goods value", inr(r.goods)) + line("GST", inr(r.gst)) +
+    line("Total landed cost", inr(r.total)) + line("Landed cost per unit", inr(r.perUnit), true));
+}
+const runners = { gst: runGst, emi: runEmi, landed: runLanded };
+document.querySelectorAll("input,select").forEach(el => el.addEventListener("input", () => runners[el.closest("section").id]()));
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
+  ["gst","emi","landed"].forEach(id => $(id).hidden = id !== b.dataset.tab);
+}));
+$("yr").textContent = new Date().getFullYear();
+runGst(); runEmi(); runLanded();
+</script>
+</body>
+</html>
